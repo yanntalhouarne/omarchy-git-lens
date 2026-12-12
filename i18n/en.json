@@ -20,6 +20,9 @@
   "action.open": "Term",
   "action.lazygit": "Lazygit",
   "action.web": "Web",
+  "action.fetch": "Fetch",
+  "action.editor": "Edit",
+  "action.copySha": "SHA",
   "action.copyBranch": "Copy",
   "action.barIcon": "Icon",
   "action.barPill": "Pill",
@@ -34,6 +37,8 @@
   "repos.noMatch": "No repositories match your current filter.",
   "repos.cleanBadge": "Clean",
   "repos.conflictBadge": "Conflict",
+  "repos.filesTitle": "Changed files",
+  "repos.stashesTitle": "Stashes",
 
   "worktrees.empty": "No Git worktrees detected across scanned repositories.",
   "worktrees.main": "main",
@@ -43,6 +48,7 @@
 
   "toast.copied": "Copied %1",
   "toast.opened": "Opened %1",
+  "toast.fetched": "Fetched %1",
 
   "error.requestFailed": "Git workspace scan failed or timed out",
   "error.noTerminal": "No terminal launcher (xdg-terminal-exec) found"

@@ -6,7 +6,8 @@ Local multi-repository Git and worktree cockpit for the [Omarchy](https://omarch
 
 ## Features
 
-- **Dirty & unpushed repo radar (`Repos` tab):** Scans your configured workspace folders (`~/Work`, `~/Projects`, `~/Code`, `~/dev`) and shows branch pills, staged (`+`), modified (`~`), untracked (`?`), merge conflict, and ahead/behind (`↑`/`↓`) counters at a glance.
+- **Dirty & unpushed repo radar (`Repos` tab):** Scans your configured workspace folders (`~/Work`, `~/Projects`, `~/Code`, `~/dev`) and shows branch pills, staged (`+`), modified (`~`), untracked (`?`), merge conflict, stash (`󰆓`), and ahead/behind (`↑`/`↓`) counters at a glance.
+- **Expandable diff & stash drawer (`v1.1.0`):** Click any repository row to inspect its changed files with `+add / -del` diff counts (`git diff --numstat`), view active stashes, copy the latest commit SHA, launch your detected editor (`antigravity`, `code`, `zed`, `cursor`, or `nvim`), or trigger an explicit on-demand `Fetch`.
 - **Filter & instant search:** Press `/` to filter by repo name, branch, or latest commit message, or switch between `All`, `Dirty`, `Ahead`, and `Clean`.
 - **Worktrees tab:** Lists all active Git worktrees (linked and main) across every scanned repository with 1-click launch.
 - **Cross-repo commit timeline (`Commits` tab):** Unified recent commit feed sorted by timestamp across all local repositories.
@@ -16,9 +17,9 @@ Local multi-repository Git and worktree cockpit for the [Omarchy](https://omarch
 
 ## Security & Privacy
 
-- **100% local & read-only:** GitLens never contacts any remote server, never runs `fetch`/`pull`/`push`, and never modifies repository state.
+- **Read-only background scans & explicit-only fetch:** Background scans never contact any remote server and never mutate repository state. Remote `git fetch --prune --no-tags` runs **only** when you explicitly click **Fetch** inside a repository drawer, using `GIT_TERMINAL_PROMPT=0`, `-c core.fsmonitor=false`, `-c core.hooksPath=/dev/null`, and `-c protocol.ext.allow=never`.
 - **Lock-free & hook-safe:** Uses `git --no-optional-locks` and `-c core.fsmonitor=false` so scans never contend with your editor or trigger passive fsmonitor hooks.
-- **Home-confined, owner-verified discovery:** Directory traversal stays inside your home directory, refuses symlink loops, and only inspects repositories owned by your user ID.
+- **Home-confined, owner-verified discovery:** Directory traversal streams `os.scandir` with strict entry and elapsed-time budgets, stays inside your home directory, refuses symlink loops, and only inspects repositories owned by your user ID.
 - **Bounded execution:** Every helper subprocess enforces streaming `selectors` stdout/stderr byte limits and wall-clock timeouts.
 - **Credential-free web URLs:** Remote links strip any embedded userinfo and only allow normalized `https://` URLs.
 

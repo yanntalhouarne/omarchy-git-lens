@@ -68,6 +68,19 @@ function buildOpenRepoArgs(repoPath, openTool, hasLazygit) {
   return ["xdg-terminal-exec", "--dir=" + p]
 }
 
+function buildOpenEditorArgs(repoPath, editorName) {
+  var p = sanitizeRepoPath(repoPath)
+  if (!p) return null
+  var ed = String(editorName || "").trim()
+  if (ed === "antigravity" || ed === "code" || ed === "zed" || ed === "cursor") {
+    return [ed, p]
+  }
+  if (ed === "nvim") {
+    return ["xdg-terminal-exec", "--", "nvim", p]
+  }
+  return null
+}
+
 function formatAge(epochSec, nowEpochSec) {
   var t = Number(epochSec) || 0
   var now = Number(nowEpochSec) || 0
@@ -135,13 +148,26 @@ function buildDemoState() {
       id: "/home/yann/Work/omarchy-git-lens", name: "omarchy-git-lens",
       path: "/home/yann/Work/omarchy-git-lens", displayPath: "~/Work/omarchy-git-lens",
       branch: "feat/worktrees", ahead: 2, behind: 0, staged: 2, modified: 3, untracked: 1, conflicts: 0, dirty: true,
+      files: [
+        { path: "GitPanelContent.qml", code: "S", staged: true, modified: false, added: 68, deleted: 12 },
+        { path: "helpers/git_helper.py", code: "M", staged: true, modified: true, added: 54, deleted: 9 },
+        { path: "tests/git_helper_test.py", code: "?", staged: false, modified: false, added: 0, deleted: 0 }
+      ],
+      stashes: [
+        { ref: "stash@{0}", message: "WIP on feat/worktrees: diff drawer animation" }
+      ],
+      stashCount: 1,
       remoteWebUrl: "https://github.com/yanntalhouarne/omarchy-git-lens", worktreeCount: 2,
-      lastCommit: { hash: "a7c1e29", epoch: now - 420, subject: "feat: add worktrees tab and cross-repo commit timeline" }
+      lastCommit: { hash: "a7c1e29", epoch: now - 420, subject: "feat: add diff & stash drawer and explicit on-demand fetch" }
     },
     {
       id: "/home/yann/Work/ha-coap-server", name: "ha-coap-server",
       path: "/home/yann/Work/ha-coap-server", displayPath: "~/Work/ha-coap-server",
       branch: "main", ahead: 1, behind: 0, staged: 0, modified: 2, untracked: 0, conflicts: 0, dirty: true,
+      files: [
+        { path: "src/mesh.py", code: "M", staged: false, modified: true, added: 19, deleted: 4 }
+      ],
+      stashes: [], stashCount: 0,
       remoteWebUrl: "https://github.com/yanntalhouarne/ha-coap-server", worktreeCount: 1,
       lastCommit: { hash: "9d4f20b", epoch: now - 3100, subject: "fix: keep mesh topology node labels synced on refresh" }
     },
@@ -149,6 +175,7 @@ function buildDemoState() {
       id: "/home/yann/Work/omarchy-home-lens", name: "omarchy-home-lens",
       path: "/home/yann/Work/omarchy-home-lens", displayPath: "~/Work/omarchy-home-lens",
       branch: "main", ahead: 1, behind: 0, staged: 0, modified: 0, untracked: 0, conflicts: 0, dirty: false,
+      files: [], stashes: [], stashCount: 0,
       remoteWebUrl: "https://github.com/yanntalhouarne/omarchy-home-lens", worktreeCount: 1,
       lastCommit: { hash: "3e84aae", epoch: now - 5400, subject: "fix: bind lock/cover confirmation to exact device action" }
     },
@@ -156,6 +183,7 @@ function buildDemoState() {
       id: "/home/yann/Work/omarchy-prox-lens", name: "omarchy-prox-lens",
       path: "/home/yann/Work/omarchy-prox-lens", displayPath: "~/Work/omarchy-prox-lens",
       branch: "main", ahead: 0, behind: 0, staged: 0, modified: 0, untracked: 0, conflicts: 0, dirty: false,
+      files: [], stashes: [], stashCount: 0,
       remoteWebUrl: "https://github.com/yanntalhouarne/omarchy-prox-lens", worktreeCount: 1,
       lastCommit: { hash: "f0b544d", epoch: now - 14400, subject: "feat: add in-plugin Bar Indicator style toggle (v1.0.1)" }
     }
@@ -173,7 +201,7 @@ function buildDemoState() {
   ]
   return {
     nowEpochSec: now,
-    tools: { terminal: true, lazygit: true },
+    tools: { terminal: true, lazygit: true, editor: "code" },
     repos: repos,
     worktrees: worktrees,
     activity: activity,

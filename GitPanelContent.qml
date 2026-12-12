@@ -18,6 +18,8 @@ Item {
   property string barDisplayMode: "icon"
   property string openTool: "auto"
   property bool hasLazygit: false
+  property string editorName: ""
+  property string fetchingRepoPath: ""
   property int nowEpochSec: 0
 
   property var reposList: []
@@ -31,12 +33,15 @@ Item {
 
   property string searchQuery: ""
   property string filterMode: "all" // "all" | "dirty" | "ahead" | "clean"
+  property string expandedRepoId: ""
 
   signal tabSelected(string tab)
   signal barDisplayChanged(string mode)
   signal closeRequested()
   signal refreshRequested()
   signal openRepoRequested(string repoPath, string label)
+  signal openEditorRequested(string repoPath, string label)
+  signal fetchRepoRequested(string repoPath, string label)
   signal openWebRequested(string url)
   signal copyRequested(string text)
 
@@ -365,6 +370,8 @@ Item {
               required property var modelData
               readonly property bool isDirty: Boolean(modelData.dirty)
               readonly property bool hasConflict: Number(modelData.conflicts) > 0
+              readonly property bool hasDrawerItems: Model.toArray(modelData.files).length > 0 || Number(modelData.stashCount) > 0
+              readonly property bool expanded: popup.expandedRepoId === String(modelData.id || "")
               width: repoCol.width
               implicitHeight: rCol.implicitHeight + Style.space(12)
               radius: Math.max(2, popup._cardRadius() - 2)
@@ -389,11 +396,29 @@ Item {
                   spacing: Style.space(6)
 
                   PlainText {
+                    text: rCard.expanded ? "▾" : "▸"
+                    color: rCard.hasDrawerItems ? popup.accent : popup.muted
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                    MouseArea {
+                      anchors.fill: parent
+                      anchors.margins: -Style.space(4)
+                      cursorShape: Qt.PointingHandCursor
+                      onClicked: popup.expandedRepoId = rCard.expanded ? "" : String(rCard.modelData.id || "")
+                    }
+                  }
+
+                  PlainText {
                     text: rCard.modelData.name
                     color: popup.fg
                     font.family: Style.font.family
                     font.pixelSize: Style.font.caption
                     font.bold: true
+                    MouseArea {
+                      anchors.fill: parent
+                      cursorShape: Qt.PointingHandCursor
+                      onClicked: popup.expandedRepoId = rCard.expanded ? "" : String(rCard.modelData.id || "")
+                    }
                   }
 
                   // Branch pill
@@ -431,6 +456,7 @@ Item {
                     PlainText { visible: Number(rCard.modelData.untracked) > 0; text: "?" + rCard.modelData.untracked; color: popup.muted; font.family: Style.font.family; font.pixelSize: Math.max(9, Style.font.caption - 1); font.bold: true }
                     PlainText { visible: Number(rCard.modelData.ahead) > 0; text: "↑" + rCard.modelData.ahead; color: popup.accent; font.family: Style.font.family; font.pixelSize: Math.max(9, Style.font.caption - 1); font.bold: true }
                     PlainText { visible: Number(rCard.modelData.behind) > 0; text: "↓" + rCard.modelData.behind; color: popup.warnCol; font.family: Style.font.family; font.pixelSize: Math.max(9, Style.font.caption - 1); font.bold: true }
+                    PlainText { visible: Number(rCard.modelData.stashCount) > 0; text: "󰆓" + rCard.modelData.stashCount; color: popup.muted; font.family: Style.font.family; font.pixelSize: Math.max(9, Style.font.caption - 1); font.bold: true }
                     PlainText { visible: !rCard.isDirty && Number(rCard.modelData.ahead) === 0 && Number(rCard.modelData.behind) === 0; text: strings.t("repos.cleanBadge"); color: popup.okCol; font.family: Style.font.family; font.pixelSize: Math.max(9, Style.font.caption - 1) }
                   }
 
@@ -484,6 +510,135 @@ Item {
                     color: popup.muted
                     font.family: Style.font.family
                     font.pixelSize: Math.max(8, Style.font.caption - 2)
+                  }
+                }
+
+                // Expandable v1.1.0 Changed Files + Stashes + Quick Actions Drawer
+                Column {
+                  visible: rCard.expanded
+                  width: parent.width
+                  spacing: Style.space(4)
+                  topPadding: Style.space(4)
+
+                  Rectangle {
+                    width: parent.width
+                    height: Style.spacing.hairline
+                    color: popup.cardBorder
+                  }
+
+                  PlainText {
+                    visible: Model.toArray(rCard.modelData.files).length > 0
+                    text: strings.t("repos.filesTitle")
+                    color: popup.muted
+                    font.family: Style.font.family
+                    font.pixelSize: Math.max(8, Style.font.caption - 2)
+                    font.bold: true
+                  }
+
+                  Repeater {
+                    model: Model.toArray(rCard.modelData.files).slice(0, 8)
+                    delegate: RowLayout {
+                      required property var modelData
+                      width: parent.width
+                      spacing: Style.space(5)
+                      PlainText {
+                        Layout.preferredWidth: Style.space(12)
+                        text: modelData.code
+                        color: modelData.code === "!" ? popup.critCol : (modelData.code === "S" ? popup.okCol : (modelData.code === "M" ? popup.warnCol : popup.muted))
+                        font.family: Style.font.family
+                        font.pixelSize: Math.max(8, Style.font.caption - 2)
+                        font.bold: true
+                      }
+                      PlainText {
+                        Layout.fillWidth: true
+                        elide: Text.ElideMiddle
+                        text: modelData.path
+                        color: popup.fg
+                        font.family: Style.font.family
+                        font.pixelSize: Math.max(8, Style.font.caption - 1)
+                      }
+                      PlainText {
+                        visible: Number(modelData.added) > 0
+                        text: "+" + modelData.added
+                        color: popup.okCol
+                        font.family: Style.font.family
+                        font.pixelSize: Math.max(8, Style.font.caption - 2)
+                        font.bold: true
+                      }
+                      PlainText {
+                        visible: Number(modelData.deleted) > 0
+                        text: "-" + modelData.deleted
+                        color: popup.critCol
+                        font.family: Style.font.family
+                        font.pixelSize: Math.max(8, Style.font.caption - 2)
+                        font.bold: true
+                      }
+                    }
+                  }
+
+                  PlainText {
+                    visible: Model.toArray(rCard.modelData.stashes).length > 0
+                    text: strings.t("repos.stashesTitle")
+                    color: popup.muted
+                    font.family: Style.font.family
+                    font.pixelSize: Math.max(8, Style.font.caption - 2)
+                    font.bold: true
+                  }
+
+                  Repeater {
+                    model: Model.toArray(rCard.modelData.stashes).slice(0, 3)
+                    delegate: RowLayout {
+                      required property var modelData
+                      width: parent.width
+                      spacing: Style.space(6)
+                      PlainText { text: modelData.ref; color: popup.accent; font.family: Style.font.family; font.pixelSize: Math.max(8, Style.font.caption - 2); font.bold: true }
+                      PlainText { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.message; color: popup.muted; font.family: Style.font.family; font.pixelSize: Math.max(8, Style.font.caption - 2) }
+                    }
+                  }
+
+                  RowLayout {
+                    width: parent.width
+                    spacing: Style.space(5)
+                    Button {
+                      text: strings.t("action.fetch")
+                      fontSize: Math.max(8, Style.font.caption - 2)
+                      bordered: true
+                      horizontalPadding: Style.space(6)
+                      verticalPadding: Style.space(1)
+                      foreground: popup.fetchingRepoPath === rCard.modelData.path ? popup.accent : popup.fg
+                      accent: popup.accent
+                      enabled: !popup.fetchingRepoPath
+                      onClicked: popup.fetchRepoRequested(rCard.modelData.path, rCard.modelData.name)
+                    }
+                    Button {
+                      visible: Boolean(popup.editorName)
+                      text: strings.t("action.editor")
+                      fontSize: Math.max(8, Style.font.caption - 2)
+                      bordered: true
+                      horizontalPadding: Style.space(6)
+                      verticalPadding: Style.space(1)
+                      foreground: popup.accent
+                      accent: popup.accent
+                      onClicked: popup.openEditorRequested(rCard.modelData.path, rCard.modelData.name)
+                    }
+                    Button {
+                      visible: Boolean(rCard.modelData.lastCommit && rCard.modelData.lastCommit.hash)
+                      text: strings.t("action.copySha")
+                      fontSize: Math.max(8, Style.font.caption - 2)
+                      bordered: true
+                      horizontalPadding: Style.space(6)
+                      verticalPadding: Style.space(1)
+                      foreground: popup.muted
+                      accent: popup.accent
+                      onClicked: popup.copyRequested(rCard.modelData.lastCommit.hash)
+                    }
+                    Item { Layout.fillWidth: true }
+                    PlainText {
+                      text: rCard.modelData.displayPath
+                      color: popup.muted
+                      font.family: Style.font.family
+                      font.pixelSize: Math.max(8, Style.font.caption - 2)
+                    }
                   }
                 }
               }

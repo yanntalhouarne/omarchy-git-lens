@@ -42,6 +42,9 @@ assert.deepEqual(
   ["xdg-terminal-exec", "--dir=/home/yann/Work/r"]
 )
 assert.equal(M.buildOpenRepoArgs("../bad", "auto", true), null)
+assert.deepEqual(Array.from(M.buildOpenEditorArgs("/home/yann/Work/r", "code")), ["code", "/home/yann/Work/r"])
+assert.deepEqual(Array.from(M.buildOpenEditorArgs("/home/yann/Work/r", "nvim")), ["xdg-terminal-exec", "--", "nvim", "/home/yann/Work/r"])
+assert.equal(M.buildOpenEditorArgs("/home/yann/Work/r", "rm -rf /"), null)
 
 // 2. Filtering & age formatting
 const demo = M.buildDemoState()

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "io.github.yanntalhouarne.git-lens",
   "name": "GitLens",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Yann Talhouarne",
   "license": "MIT",
-  "description": "Local multi-repository Git & worktree cockpit for Omarchy: dirty/unpushed radar, active worktrees, cross-repo commit feed, and 1-click terminal or Lazygit launch",
+  "description": "Local multi-repository Git & worktree cockpit for Omarchy: dirty/unpushed radar, expandable changed-file diff & stash drawer, explicit on-demand fetch, worktrees, cross-repo commit feed, and 1-click Lazygit/Terminal/Editor launch",
   "homepage": "https://github.com/yanntalhouarne/omarchy-git-lens",
   "repository": "https://github.com/yanntalhouarne/omarchy-git-lens",
   "kinds": [

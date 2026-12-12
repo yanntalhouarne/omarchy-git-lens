@@ -20,6 +20,9 @@
   "action.open": "Term",
   "action.lazygit": "Lazygit",
   "action.web": "Web",
+  "action.fetch": "Fetch",
+  "action.editor": "Editor",
+  "action.copySha": "SHA",
   "action.copyBranch": "Copiar",
   "action.barIcon": "Icono",
   "action.barPill": "Píldora",
@@ -34,6 +37,8 @@
   "repos.noMatch": "Ningún repositorio coincide con el filtro actual.",
   "repos.cleanBadge": "Limpio",
   "repos.conflictBadge": "Conflicto",
+  "repos.filesTitle": "Archivos modificados",
+  "repos.stashesTitle": "Stashes",
 
   "worktrees.empty": "No se detectaron worktrees de Git en los repositorios escaneados.",
   "worktrees.main": "principal",
@@ -43,6 +48,7 @@
 
   "toast.copied": "Copiado %1",
   "toast.opened": "Abierto %1",
+  "toast.fetched": "Actualizado %1",
 
   "error.requestFailed": "Error o tiempo agotado al escanear Git",
   "error.noTerminal": "No se encontró lanzador de terminal (xdg-terminal-exec)"

@@ -143,6 +143,22 @@ class GitHelperTests(unittest.TestCase):
             )
             self.assertEqual(len(full), 10)
 
+    def test_numstat_stash_and_fetch_guards(self):
+        ns = gh.parse_diff_numstat("12\t3\tBarWidget.qml\n-\t-\tpreview.png\n4\t1\tBarWidget.qml\n")
+        self.assertEqual(ns["BarWidget.qml"], (16, 4))
+        self.assertEqual(ns["preview.png"], (0, 0))
+
+        st = gh.parse_stash_list("stash@{0}\x1fWIP on main: drawer\nstash@{1}\x1fold\n")
+        self.assertEqual(len(st), 2)
+        self.assertEqual(st[0]["ref"], "stash@{0}")
+
+        # cmd_fetch MUST refuse outside-home paths
+        with tempfile.TemporaryDirectory() as fake_home, tempfile.TemporaryDirectory() as outside:
+            os.makedirs(os.path.join(outside, ".git"))
+            r = gh.cmd_fetch(outside, home_dir=fake_home, require_home_confined=True)
+            self.assertFalse(r["ok"])
+            self.assertIn("home directory", r["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

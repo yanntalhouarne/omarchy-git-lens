@@ -30,6 +30,9 @@ MAX_DISCOVERY_ENTRIES = 1500
 MAX_DISCOVERY_SEC = 1.5
 MAX_WORKTREES_TOTAL = 80
 MAX_ACTIVITY = 24
+MAX_FILES_PER_REPO = 16
+MAX_STASHES_PER_REPO = 5
+ALLOWED_EDITORS = ("antigravity", "code", "zed", "cursor", "nvim")
 SKIP_DIRS = {
     ".git", "node_modules", ".venv", "venv", "__pycache__", "target",
     "dist", "build", ".cache", ".next", ".nuxt", ".cargo", ".rustup",
@@ -63,9 +66,10 @@ def _run_bounded(
     timeout: float = 2.0,
     max_bytes: int = MAX_OUT_BYTES,
     max_err_bytes: int = MAX_ERR_BYTES,
+    env: dict[str, str] | None = None,
 ) -> tuple[int, str, str]:
     try:
-        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     except OSError as exc:
         return 127, "", clean_text(str(exc), 120)
 
@@ -181,6 +185,22 @@ def parse_status_porcelain_v2(raw: str) -> dict[str, Any]:
     modified = 0
     untracked = 0
     conflicts = 0
+    files: list[dict[str, Any]] = []
+
+    def add_file(fpath: str, code: str, is_staged: bool, is_mod: bool) -> None:
+        if len(files) >= MAX_FILES_PER_REPO:
+            return
+        fp = clean_text(fpath, 120)
+        if not fp:
+            return
+        files.append({
+            "path": fp,
+            "code": code,
+            "staged": is_staged,
+            "modified": is_mod,
+            "added": 0,
+            "deleted": 0,
+        })
 
     for line in (raw or "").splitlines():
         if line.startswith("# branch.head "):
@@ -197,17 +217,37 @@ def parse_status_porcelain_v2(raw: str) -> dict[str, Any]:
                     ahead = int(tok[1:])
                 elif tok.startswith("-") and tok[1:].isdigit():
                     behind = int(tok[1:])
-        elif line.startswith("1 ") or line.startswith("2 "):
+        elif line.startswith("1 "):
             xy = line[2:4]
-            if len(xy) == 2:
-                if xy[0] != ".":
-                    staged += 1
-                if xy[1] != ".":
-                    modified += 1
+            is_s = len(xy) == 2 and xy[0] != "."
+            is_m = len(xy) == 2 and xy[1] != "."
+            if is_s:
+                staged += 1
+            if is_m:
+                modified += 1
+            parts = line.split(" ", 8)
+            if len(parts) >= 9:
+                add_file(parts[8], "S" if (is_s and not is_m) else "M", is_s, is_m)
+        elif line.startswith("2 "):
+            xy = line[2:4]
+            is_s = len(xy) == 2 and xy[0] != "."
+            is_m = len(xy) == 2 and xy[1] != "."
+            if is_s:
+                staged += 1
+            if is_m:
+                modified += 1
+            parts = line.split(" ", 9)
+            if len(parts) >= 10:
+                fpath = parts[9].split("\t", 1)[0]
+                add_file(fpath, "S" if (is_s and not is_m) else "M", is_s, is_m)
         elif line.startswith("u "):
             conflicts += 1
+            parts = line.split(" ", 10)
+            if len(parts) >= 11:
+                add_file(parts[10], "!", False, True)
         elif line.startswith("? "):
             untracked += 1
+            add_file(line[2:].strip(), "?", False, False)
 
     if not branch:
         branch = head_oid or "HEAD"
@@ -220,7 +260,43 @@ def parse_status_porcelain_v2(raw: str) -> dict[str, Any]:
         "untracked": untracked,
         "conflicts": conflicts,
         "dirty": (staged + modified + untracked + conflicts) > 0,
+        "files": files,
     }
+
+
+def parse_diff_numstat(raw: str) -> dict[str, tuple[int, int]]:
+    stats: dict[str, tuple[int, int]] = {}
+    for line in (raw or "").splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) < 3:
+            continue
+        add_s, del_s, fpath = parts[0].strip(), parts[1].strip(), parts[2].strip()
+        add_n = int(add_s) if add_s.isdigit() else 0
+        del_n = int(del_s) if del_s.isdigit() else 0
+        prev = stats.get(fpath, (0, 0))
+        stats[fpath] = (prev[0] + add_n, prev[1] + del_n)
+    return stats
+
+
+def parse_stash_list(raw: str) -> list[dict[str, str]]:
+    out: list[dict[str, str]] = []
+    for line in (raw or "").splitlines():
+        parts = line.split("\x1f", 1)
+        if len(parts) >= 2:
+            out.append({
+                "ref": clean_text(parts[0], 20),
+                "message": clean_text(parts[1], 72),
+            })
+        if len(out) >= MAX_STASHES_PER_REPO:
+            break
+    return out
+
+
+def detect_editor() -> str:
+    for ed in ALLOWED_EDITORS:
+        if shutil.which(ed):
+            return ed
+    return ""
 
 
 def parse_worktree_porcelain(raw: str, main_path: str) -> list[dict[str, Any]]:
@@ -379,7 +455,38 @@ def _inspect_repo(git_bin: str, repo_path: str, home_dir: str, full: bool) -> di
 
     remote_url = ""
     worktrees: list[dict[str, Any]] = []
+    stashes: list[dict[str, str]] = []
+    files = list(st.get("files") or [])
     if full:
+        if st["modified"] > 0 or st["staged"] > 0:
+            diff_map: dict[str, tuple[int, int]] = {}
+            if st["modified"] > 0:
+                rc_d, d_out, _ = _run_bounded(
+                    [git_bin, "-C", repo_path, "-c", "core.fsmonitor=false", "--no-optional-locks", "diff", "--numstat"],
+                    timeout=0.9, max_bytes=65536,
+                )
+                if rc_d == 0:
+                    for fp, (a, d) in parse_diff_numstat(d_out).items():
+                        diff_map[fp] = (diff_map.get(fp, (0, 0))[0] + a, diff_map.get(fp, (0, 0))[1] + d)
+            if st["staged"] > 0:
+                rc_dc, dc_out, _ = _run_bounded(
+                    [git_bin, "-C", repo_path, "-c", "core.fsmonitor=false", "--no-optional-locks", "diff", "--cached", "--numstat"],
+                    timeout=0.9, max_bytes=65536,
+                )
+                if rc_dc == 0:
+                    for fp, (a, d) in parse_diff_numstat(dc_out).items():
+                        diff_map[fp] = (diff_map.get(fp, (0, 0))[0] + a, diff_map.get(fp, (0, 0))[1] + d)
+            for item in files:
+                if item["path"] in diff_map:
+                    item["added"], item["deleted"] = diff_map[item["path"]]
+
+        rc_st, st_list_out, _ = _run_bounded(
+            [git_bin, "-C", repo_path, "-c", "core.fsmonitor=false", "--no-optional-locks", "stash", "list", "-n", str(MAX_STASHES_PER_REPO), "--format=%gd%x1f%gs"],
+            timeout=0.8, max_bytes=16384,
+        )
+        if rc_st == 0 and st_list_out.strip():
+            stashes = parse_stash_list(st_list_out)
+
         rc_rem, rem_out, _ = _run_bounded(
             [git_bin, "-C", repo_path, "--no-optional-locks", "remote", "get-url", "origin"],
             timeout=1.0,
@@ -408,6 +515,9 @@ def _inspect_repo(git_bin: str, repo_path: str, home_dir: str, full: bool) -> di
         "untracked": st["untracked"],
         "conflicts": st["conflicts"],
         "dirty": st["dirty"],
+        "files": files,
+        "stashes": stashes,
+        "stashCount": len(stashes),
         "remoteWebUrl": remote_url,
         "worktrees": worktrees,
         "worktreeCount": len(worktrees) if worktrees else 1,
@@ -492,6 +602,7 @@ def cmd_snapshot(
         "tools": {
             "terminal": bool(shutil.which("xdg-terminal-exec")),
             "lazygit": bool(shutil.which("lazygit")),
+            "editor": detect_editor(),
         },
         "repos": repos,
         "worktrees": worktrees_out[:MAX_WORKTREES_TOTAL],
@@ -507,6 +618,53 @@ def cmd_snapshot(
     }
 
 
+def cmd_fetch(
+    repo_path: str,
+    home_dir: str | None = None,
+    require_home_confined: bool = True,
+) -> dict[str, Any]:
+    """Explicit user-triggered git fetch on a verified, home-confined, owner-UID repository."""
+    git_bin = shutil.which("git")
+    if not git_bin:
+        return {"ok": False, "error": "git is not installed."}
+    raw = str(repo_path or "").strip()
+    if not raw or not raw.startswith("/") or any(c in raw for c in ("\x00", "\r", "\n")):
+        return {"ok": False, "error": "Invalid repository path."}
+    home = os.path.realpath(home_dir or os.path.expanduser("~"))
+    real = os.path.realpath(raw)
+    if require_home_confined and not (real == home or real.startswith(home + os.sep)):
+        return {"ok": False, "error": "Refused fetch: repository must reside under your home directory."}
+    uid = os.getuid()
+    try:
+        st = os.lstat(real)
+        gst = os.lstat(os.path.join(real, ".git"))
+    except OSError:
+        return {"ok": False, "error": "Refused fetch: path is not a readable Git repository."}
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != uid or gst.st_uid != uid:
+        return {"ok": False, "error": "Refused fetch: repository is not owned by the current user."}
+    if not (stat.S_ISDIR(gst.st_mode) or stat.S_ISREG(gst.st_mode)):
+        return {"ok": False, "error": "Refused fetch: invalid .git metadata."}
+
+    env = dict(os.environ)
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    rc, _, err = _run_bounded(
+        [
+            git_bin, "-C", real,
+            "-c", "core.fsmonitor=false",
+            "-c", "core.hooksPath=/dev/null",
+            "-c", "protocol.ext.allow=never",
+            "fetch", "--prune", "--no-tags",
+        ],
+        timeout=8.0,
+        max_bytes=65536,
+        max_err_bytes=16384,
+        env=env,
+    )
+    if rc != 0:
+        return {"ok": False, "error": clean_text(err or "git fetch failed.", 140)}
+    return {"ok": True, "fetchedRepo": clean_text(os.path.basename(real) or real, 44)}
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="git_helper.py", add_help=False)
     sub = parser.add_subparsers(dest="cmd")
@@ -516,6 +674,9 @@ def main(argv: list[str]) -> int:
     p_snap.add_argument("--depth", type=int, default=2)
     p_snap.add_argument("--full", action="store_true")
 
+    p_fetch = sub.add_parser("fetch")
+    p_fetch.add_argument("--repo", required=True)
+
     try:
         ns = parser.parse_args(argv)
     except SystemExit:
@@ -524,6 +685,8 @@ def main(argv: list[str]) -> int:
 
     if ns.cmd == "snapshot":
         res = cmd_snapshot(scan_roots=ns.roots, max_depth=ns.depth, full=ns.full)
+    elif ns.cmd == "fetch":
+        res = cmd_fetch(ns.repo)
     else:
         res = {"ok": False, "error": "Unknown command."}
 

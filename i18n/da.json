@@ -20,6 +20,9 @@
   "action.open": "Term",
   "action.lazygit": "Lazygit",
   "action.web": "Web",
+  "action.fetch": "Hent",
+  "action.editor": "Redigér",
+  "action.copySha": "SHA",
   "action.copyBranch": "Kopiér",
   "action.barIcon": "Ikon",
   "action.barPill": "Pille",
@@ -34,6 +37,8 @@
   "repos.noMatch": "Ingen repositories matcher dit filter.",
   "repos.cleanBadge": "Ren",
   "repos.conflictBadge": "Konflikt",
+  "repos.filesTitle": "Ændrede filer",
+  "repos.stashesTitle": "Stashes",
 
   "worktrees.empty": "Ingen Git worktrees fundet i scannede repositories.",
   "worktrees.main": "hoved",
@@ -43,6 +48,7 @@
 
   "toast.copied": "Kopierede %1",
   "toast.opened": "Åbnede %1",
+  "toast.fetched": "Hentede %1",
 
   "error.requestFailed": "Git-scanning mislykkedes eller fik timeout",
   "error.noTerminal": "Ingen terminal-launcher (xdg-terminal-exec) fundet"

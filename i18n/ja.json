@@ -20,6 +20,9 @@
   "action.open": "端末",
   "action.lazygit": "Lazygit",
   "action.web": "Web",
+  "action.fetch": "取得",
+  "action.editor": "編集",
+  "action.copySha": "SHA",
   "action.copyBranch": "コピー",
   "action.barIcon": "アイコン",
   "action.barPill": "ピル",
@@ -34,6 +37,8 @@
   "repos.noMatch": "条件に一致するリポジトリがありません。",
   "repos.cleanBadge": "クリーン",
   "repos.conflictBadge": "競合",
+  "repos.filesTitle": "変更ファイル",
+  "repos.stashesTitle": "スタッシュ",
 
   "worktrees.empty": "Git worktree は検出されませんでした。",
   "worktrees.main": "メイン",
@@ -43,6 +48,7 @@
 
   "toast.copied": "%1 をコピーしました",
   "toast.opened": "%1 を開きました",
+  "toast.fetched": "%1 をフェッチしました",
 
   "error.requestFailed": "Git スキャンに失敗またはタイムアウトしました",
   "error.noTerminal": "端末ランチャー (xdg-terminal-exec) が見つかりません"

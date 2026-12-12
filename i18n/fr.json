@@ -20,6 +20,9 @@
   "action.open": "Term",
   "action.lazygit": "Lazygit",
   "action.web": "Web",
+  "action.fetch": "Fetch",
+  "action.editor": "Éditer",
+  "action.copySha": "SHA",
   "action.copyBranch": "Copier",
   "action.barIcon": "Icône",
   "action.barPill": "Pastille",
@@ -34,6 +37,8 @@
   "repos.noMatch": "Aucun dépôt ne correspond à ce filtre.",
   "repos.cleanBadge": "Propre",
   "repos.conflictBadge": "Conflit",
+  "repos.filesTitle": "Fichiers modifiés",
+  "repos.stashesTitle": "Remises (Stash)",
 
   "worktrees.empty": "Aucun worktree Git détecté dans les dépôts scannés.",
   "worktrees.main": "principal",
@@ -43,6 +48,7 @@
 
   "toast.copied": "Copié : %1",
   "toast.opened": "Ouvert : %1",
+  "toast.fetched": "Récupéré : %1",
 
   "error.requestFailed": "Échec ou délai dépassé lors du scan Git",
   "error.noTerminal": "Aucun lanceur de terminal (xdg-terminal-exec) trouvé"

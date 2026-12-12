@@ -20,6 +20,9 @@
   "action.open": "Term",
   "action.lazygit": "Lazygit",
   "action.web": "Web",
+  "action.fetch": "Fetch",
+  "action.editor": "Editor",
+  "action.copySha": "SHA",
   "action.copyBranch": "Kopieren",
   "action.barIcon": "Symbol",
   "action.barPill": "Badge",
@@ -34,6 +37,8 @@
   "repos.noMatch": "Keine Repositories entsprechen dem Filter.",
   "repos.cleanBadge": "Sauber",
   "repos.conflictBadge": "Konflikt",
+  "repos.filesTitle": "Geänderte Dateien",
+  "repos.stashesTitle": "Stashes",
 
   "worktrees.empty": "Keine Git-Worktrees in gescannten Repositories erkannt.",
   "worktrees.main": "Haupt",
@@ -43,6 +48,7 @@
 
   "toast.copied": "%1 kopiert",
   "toast.opened": "%1 geöffnet",
+  "toast.fetched": "%1 abgerufen",
 
   "error.requestFailed": "Git-Scan fehlgeschlagen oder Zeitüberschreitung",
   "error.noTerminal": "Kein Terminal-Starter (xdg-terminal-exec) gefunden"

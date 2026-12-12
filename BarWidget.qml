@@ -23,12 +23,13 @@ BarWidget {
   readonly property string openTool: String(setting("openTool", "auto") || "auto")
 
   property int nowEpochSec: 0
-  property var toolsInfo: ({ terminal: true, lazygit: false })
+  property var toolsInfo: ({ terminal: true, lazygit: false, editor: "" })
   property var reposList: []
   property var worktreesList: []
   property var activityList: []
   property var summaryInfo: ({ totalRepos: 0, dirtyRepos: 0, aheadRepos: 0, aheadCommits: 0, conflictRepos: 0, linkedWorktrees: 0 })
   property bool loadingSnapshot: false
+  property string fetchingRepoPath: ""
   property string lastError: ""
   property string toastText: ""
   property bool toastIsError: false
@@ -127,6 +128,36 @@ BarWidget {
     close()
   }
 
+  function openEditor(repoPath, label) {
+    var ed = (effectiveTools && effectiveTools.editor) ? String(effectiveTools.editor) : ""
+    var argv = Model.buildOpenEditorArgs(repoPath, ed)
+    if (!argv) return
+    if (demoMode) {
+      _showToast(strings.t("toast.opened").arg(label || repoPath), false)
+      return
+    }
+    Quickshell.execDetached(argv)
+    _showToast(strings.t("toast.opened").arg(label || repoPath), false)
+    close()
+  }
+
+  function fetchRepo(repoPath, label) {
+    var p = Model.sanitizeRepoPath(repoPath)
+    if (!p) return
+    if (demoMode) {
+      _showToast(strings.t("toast.fetched").arg(label || p), false)
+      return
+    }
+    if (fetchProc.running) return
+    fetchingRepoPath = p
+    lastError = ""
+    fetchProc.buf = ""
+    fetchProc.repoLabel = label || p
+    fetchProc.command = ["python3", "-B", helperPath, "fetch", "--repo", p]
+    fetchProc.running = true
+    fetchWatchdog.restart()
+  }
+
   function openWeb(rawUrl) {
     var url = Model.sanitizeWebUrl(rawUrl)
     if (!url) return
@@ -162,7 +193,9 @@ BarWidget {
 
   Component.onDestruction: {
     snapshotWatchdog.stop()
+    fetchWatchdog.stop()
     if (snapshotProc.running) snapshotProc.running = false
+    if (fetchProc.running) fetchProc.running = false
     if (wlCopyProc.running) {
       wlCopyProc.payload = ""
       wlCopyProc.stdinEnabled = false
@@ -223,6 +256,38 @@ BarWidget {
           root.lastError = String(d.error || strings.t("error.requestFailed"))
         }
       } catch (e) {}
+    }
+  }
+
+  Timer {
+    id: fetchWatchdog
+    interval: 12000
+    onTriggered: {
+      if (fetchProc.running) {
+        fetchProc.running = false
+        fetchProc.buf = ""
+        root.fetchingRepoPath = ""
+        root.lastError = strings.t("error.requestFailed")
+      }
+    }
+  }
+
+  Process {
+    id: fetchProc
+    property string buf: ""
+    property string repoLabel: ""
+    stdout: SplitParser { onRead: function(line) { fetchProc.buf += line } }
+    onExited: function(code) {
+      fetchWatchdog.stop()
+      root.fetchingRepoPath = ""
+      var d = null
+      try { d = JSON.parse(fetchProc.buf || "{}") } catch (e) {}
+      if (code === 0 && d && d.ok) {
+        root._showToast(strings.t("toast.fetched").arg(d.fetchedRepo || fetchProc.repoLabel), false)
+        root.refreshSnapshot(true)
+      } else {
+        root.lastError = (d && d.error) ? String(d.error) : strings.t("error.requestFailed")
+      }
     }
   }
 
@@ -356,6 +421,8 @@ BarWidget {
       barDisplayMode: root.barDisplayMode
       openTool: root.openTool
       hasLazygit: Boolean(root.effectiveTools && root.effectiveTools.lazygit)
+      editorName: (root.effectiveTools && root.effectiveTools.editor) ? String(root.effectiveTools.editor) : ""
+      fetchingRepoPath: root.fetchingRepoPath
       nowEpochSec: root.effectiveNowEpoch
       reposList: root.effectiveRepos
       worktreesList: root.effectiveWorktrees
@@ -371,6 +438,8 @@ BarWidget {
       onCloseRequested: root.close()
       onRefreshRequested: root.refreshSnapshot(true)
       onOpenRepoRequested: function(p, lbl) { root.openRepo(p, lbl) }
+      onOpenEditorRequested: function(p, lbl) { root.openEditor(p, lbl) }
+      onFetchRepoRequested: function(p, lbl) { root.fetchRepo(p, lbl) }
       onOpenWebRequested: function(u) { root.openWeb(u) }
       onCopyRequested: function(txt) { root.copyText(txt) }
     }
