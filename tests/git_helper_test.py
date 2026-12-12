@@ -121,6 +121,28 @@ class GitHelperTests(unittest.TestCase):
                 self.assertEqual(r0["remoteWebUrl"], "https://github.com/yanntalhouarne/demo-repo")
                 self.assertEqual(r0["lastCommit"]["subject"], "initial commit")
 
+    def test_discover_enforces_entry_and_time_budgets(self):
+        with tempfile.TemporaryDirectory() as fake_home:
+            work = os.path.join(fake_home, "Work")
+            os.makedirs(work)
+            # Create 40 plain directories + 10 git repos (50 entries total)
+            for i in range(40):
+                os.makedirs(os.path.join(work, f"dir-{i:02d}"))
+            for i in range(10):
+                os.makedirs(os.path.join(work, f"repo-{i:02d}", ".git"))
+
+            # With a tight max_entries=5 budget, discovery must stop well short of scanning all 50
+            bounded = gh.discover_repos(
+                work, max_depth=2, home_dir=fake_home, require_home_confined=True, max_entries=5, time_budget_sec=2.0
+            )
+            self.assertLessEqual(len(bounded), 5)
+
+            # With sufficient budget, all 10 repos are discovered
+            full = gh.discover_repos(
+                work, max_depth=2, home_dir=fake_home, require_home_confined=True, max_entries=500, time_budget_sec=2.0
+            )
+            self.assertEqual(len(full), 10)
+
 
 if __name__ == "__main__":
     unittest.main()

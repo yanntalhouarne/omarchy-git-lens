@@ -26,6 +26,8 @@ from typing import Any
 MAX_OUT_BYTES = 256 * 1024
 MAX_ERR_BYTES = 32 * 1024
 MAX_REPOS = 40
+MAX_DISCOVERY_ENTRIES = 1500
+MAX_DISCOVERY_SEC = 1.5
 MAX_WORKTREES_TOTAL = 80
 MAX_ACTIVITY = 24
 SKIP_DIRS = {
@@ -270,18 +272,31 @@ def discover_repos(
     max_depth: int = 2,
     home_dir: str | None = None,
     require_home_confined: bool = True,
+    max_entries: int = MAX_DISCOVERY_ENTRIES,
+    time_budget_sec: float = MAX_DISCOVERY_SEC,
 ) -> list[str]:
     home = os.path.realpath(home_dir or os.path.expanduser("~"))
     uid = os.getuid()
     depth_limit = max(1, min(4, int(max_depth or 2)))
+    entry_limit = max(1, int(max_entries or MAX_DISCOVERY_ENTRIES))
+    deadline = time.monotonic() + max(0.05, float(time_budget_sec or MAX_DISCOVERY_SEC))
     roots_raw = [r.strip() for r in (scan_roots_csv or "").split(",") if r.strip()][:8]
 
     repos: list[str] = []
     seen_inodes: set[tuple[int, int]] = set()
     seen_repos: set[str] = set()
+    visited_entries = 0
+
+    def budget_exhausted() -> bool:
+        return (
+            len(repos) >= MAX_REPOS
+            or visited_entries >= entry_limit
+            or time.monotonic() >= deadline
+        )
 
     def walk(cur: str, depth: int) -> None:
-        if len(repos) >= MAX_REPOS:
+        nonlocal visited_entries
+        if budget_exhausted():
             return
         try:
             st = os.lstat(cur)
@@ -306,25 +321,27 @@ def discover_repos(
         except OSError:
             pass
 
-        if depth >= depth_limit:
+        if depth >= depth_limit or budget_exhausted():
             return
         try:
             with os.scandir(cur) as it:
-                entries = sorted(it, key=lambda e: e.name.lower())
+                for ent in it:
+                    if budget_exhausted():
+                        break
+                    visited_entries += 1
+                    if ent.name.startswith(".") or ent.name in SKIP_DIRS:
+                        continue
+                    try:
+                        if ent.is_dir(follow_symlinks=False):
+                            walk(ent.path, depth + 1)
+                    except OSError:
+                        pass
         except OSError:
             return
-        for ent in entries:
-            if len(repos) >= MAX_REPOS:
-                break
-            if ent.name.startswith(".") or ent.name in SKIP_DIRS:
-                continue
-            try:
-                if ent.is_dir(follow_symlinks=False):
-                    walk(ent.path, depth + 1)
-            except OSError:
-                pass
 
     for r in roots_raw:
+        if budget_exhausted():
+            break
         expanded = os.path.expanduser(r)
         real = os.path.realpath(expanded)
         if require_home_confined and not (real == home or real.startswith(home + os.sep)):
@@ -332,6 +349,7 @@ def discover_repos(
         if os.path.isdir(real):
             walk(real, 0)
 
+    repos.sort(key=lambda p: os.path.basename(p).lower())
     return repos
 
 

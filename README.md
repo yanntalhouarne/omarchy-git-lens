@@ -46,6 +46,20 @@ Open the Omarchy bar settings (or use `omarchy bar set io.github.yanntalhouarne.
 - `git` and `python3` (standard library only, no third-party packages)
 - Optional: `lazygit`, `xdg-terminal-exec`, `wl-copy`, `xdg-open`
 
+## Installation & Removal
+
+Install from the Omarchy Plugin Marketplace (or clone into `~/.config/omarchy/plugins/io.github.yanntalhouarne.git-lens` and add `io.github.yanntalhouarne.git-lens` to your Omarchy bar):
+
+```bash
+omarchy plugin install io.github.yanntalhouarne.git-lens
+```
+
+To remove GitLens, uninstall via Omarchy or delete the plugin directory and restart the shell:
+
+```bash
+omarchy plugin remove io.github.yanntalhouarne.git-lens
+```
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
