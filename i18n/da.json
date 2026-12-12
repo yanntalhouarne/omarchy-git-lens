@@ -1,0 +1,49 @@
+{
+  "plugin.name": "GitLens",
+  "tab.repos": "Repos",
+  "tab.worktrees": "Worktrees",
+  "tab.activity": "Commits",
+
+  "header.clean": "Alt rent · %1 repos",
+  "header.active": "%1 ændret · %2 ikke pushet · %3 repos",
+
+  "tooltip.clean": "Alle %1 lokale repositories er rene",
+  "tooltip.dirty": "%1 ændret · %2 ikke pushet i %3 repos",
+  "tooltip.empty": "Ingen Git-repositories fundet i scanningsmapper",
+  "tooltip.hint": "Venstreklik: repos · Højreklik: commits · Midterklik: opdater",
+
+  "bar.dirty": "%1 ændr.",
+  "bar.ahead": "↑%1",
+  "bar.clean": "Ren",
+
+  "action.refresh": "Opdater nu (R)",
+  "action.open": "Term",
+  "action.lazygit": "Lazygit",
+  "action.web": "Web",
+  "action.copyBranch": "Kopiér",
+  "action.barIcon": "Ikon",
+  "action.barPill": "Pille",
+
+  "filter.placeholder": "Filtrer repos efter navn, branch eller commit…",
+  "filter.all": "Alle",
+  "filter.dirty": "Ændret",
+  "filter.ahead": "Ikke pushet",
+  "filter.clean": "Rene",
+
+  "repos.empty": "Ingen lokale Git-repositories fundet. Konfigurer scanRoots i bjælkeindstillingerne.",
+  "repos.noMatch": "Ingen repositories matcher dit filter.",
+  "repos.cleanBadge": "Ren",
+  "repos.conflictBadge": "Konflikt",
+
+  "worktrees.empty": "Ingen Git worktrees fundet i scannede repositories.",
+  "worktrees.main": "hoved",
+  "worktrees.linked": "worktree",
+
+  "activity.empty": "Ingen seneste lokale commits fundet.",
+
+  "toast.copied": "Kopierede %1",
+  "toast.opened": "Åbnede %1",
+
+  "error.requestFailed": "Git-scanning mislykkedes eller fik timeout",
+  "error.noTerminal": "Ingen terminal-launcher (xdg-terminal-exec) fundet"
+}

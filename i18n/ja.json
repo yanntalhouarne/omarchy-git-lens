@@ -1,0 +1,49 @@
+{
+  "plugin.name": "GitLens",
+  "tab.repos": "リポジトリ",
+  "tab.worktrees": "Worktrees",
+  "tab.activity": "コミット",
+
+  "header.clean": "すべてクリーン · %1 件",
+  "header.active": "変更 %1 · 未プッシュ %2 · %3 件",
+
+  "tooltip.clean": "ローカルの %1 リポジトリはすべてクリーンです",
+  "tooltip.dirty": "変更 %1 · 未プッシュ %2 (計 %3 リポジトリ)",
+  "tooltip.empty": "スキャン対象フォルダに Git リポジトリがありません",
+  "tooltip.hint": "左クリック: リポジトリ · 右クリック: コミット · 中クリック: 更新",
+
+  "bar.dirty": "変更 %1",
+  "bar.ahead": "↑%1",
+  "bar.clean": "Clean",
+
+  "action.refresh": "今すぐ更新 (R)",
+  "action.open": "端末",
+  "action.lazygit": "Lazygit",
+  "action.web": "Web",
+  "action.copyBranch": "コピー",
+  "action.barIcon": "アイコン",
+  "action.barPill": "ピル",
+
+  "filter.placeholder": "リポジトリ名・ブランチ・コミットで絞り込み…",
+  "filter.all": "すべて",
+  "filter.dirty": "変更あり",
+  "filter.ahead": "未プッシュ",
+  "filter.clean": "クリーン",
+
+  "repos.empty": "Git リポジトリが見つかりません。設定で scanRoots を確認してください。",
+  "repos.noMatch": "条件に一致するリポジトリがありません。",
+  "repos.cleanBadge": "クリーン",
+  "repos.conflictBadge": "競合",
+
+  "worktrees.empty": "Git worktree は検出されませんでした。",
+  "worktrees.main": "メイン",
+  "worktrees.linked": "worktree",
+
+  "activity.empty": "最近のローカルコミットはありません。",
+
+  "toast.copied": "%1 をコピーしました",
+  "toast.opened": "%1 を開きました",
+
+  "error.requestFailed": "Git スキャンに失敗またはタイムアウトしました",
+  "error.noTerminal": "端末ランチャー (xdg-terminal-exec) が見つかりません"
+}

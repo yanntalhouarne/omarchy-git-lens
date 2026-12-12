@@ -1,0 +1,49 @@
+{
+  "plugin.name": "GitLens",
+  "tab.repos": "Repos",
+  "tab.worktrees": "Worktrees",
+  "tab.activity": "Commits",
+
+  "header.clean": "Todo limpio · %1 repos",
+  "header.active": "%1 con cambios · %2 sin push · %3 repos",
+
+  "tooltip.clean": "Los %1 repositorios locales están limpios",
+  "tooltip.dirty": "%1 con cambios · %2 sin push en %3 repos",
+  "tooltip.empty": "No se encontraron repositorios Git en las carpetas configuradas",
+  "tooltip.hint": "Clic izq.: repos · Clic der.: commits · Clic central: actualizar",
+
+  "bar.dirty": "%1 mod.",
+  "bar.ahead": "↑%1",
+  "bar.clean": "Limpio",
+
+  "action.refresh": "Actualizar ahora (R)",
+  "action.open": "Term",
+  "action.lazygit": "Lazygit",
+  "action.web": "Web",
+  "action.copyBranch": "Copiar",
+  "action.barIcon": "Icono",
+  "action.barPill": "Píldora",
+
+  "filter.placeholder": "Filtrar repos por nombre, rama o commit…",
+  "filter.all": "Todos",
+  "filter.dirty": "Cambios",
+  "filter.ahead": "Sin push",
+  "filter.clean": "Limpios",
+
+  "repos.empty": "No se encontraron repositorios Git locales. Configura scanRoots en los ajustes.",
+  "repos.noMatch": "Ningún repositorio coincide con el filtro actual.",
+  "repos.cleanBadge": "Limpio",
+  "repos.conflictBadge": "Conflicto",
+
+  "worktrees.empty": "No se detectaron worktrees de Git en los repositorios escaneados.",
+  "worktrees.main": "principal",
+  "worktrees.linked": "worktree",
+
+  "activity.empty": "No se encontraron commits locales recientes.",
+
+  "toast.copied": "Copiado %1",
+  "toast.opened": "Abierto %1",
+
+  "error.requestFailed": "Error o tiempo agotado al escanear Git",
+  "error.noTerminal": "No se encontró lanzador de terminal (xdg-terminal-exec)"
+}

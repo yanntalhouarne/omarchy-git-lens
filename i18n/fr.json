@@ -1,0 +1,49 @@
+{
+  "plugin.name": "GitLens",
+  "tab.repos": "Dépôts",
+  "tab.worktrees": "Worktrees",
+  "tab.activity": "Commits",
+
+  "header.clean": "Tout propre · %1 dépôts",
+  "header.active": "%1 modifiés · %2 non poussés · %3 dépôts",
+
+  "tooltip.clean": "Tous les %1 dépôts locaux sont propres",
+  "tooltip.dirty": "%1 modifiés · %2 non poussés sur %3 dépôts",
+  "tooltip.empty": "Aucun dépôt Git trouvé dans les dossiers scannés",
+  "tooltip.hint": "Clic gauche : dépôts · Clic droit : commits · Clic milieu : actualiser",
+
+  "bar.dirty": "%1 mod.",
+  "bar.ahead": "↑%1",
+  "bar.clean": "Propre",
+
+  "action.refresh": "Actualiser (R)",
+  "action.open": "Term",
+  "action.lazygit": "Lazygit",
+  "action.web": "Web",
+  "action.copyBranch": "Copier",
+  "action.barIcon": "Icône",
+  "action.barPill": "Pastille",
+
+  "filter.placeholder": "Filtrer par dépôt, branche ou commit…",
+  "filter.all": "Tous",
+  "filter.dirty": "Modifiés",
+  "filter.ahead": "En avance",
+  "filter.clean": "Propres",
+
+  "repos.empty": "Aucun dépôt Git local trouvé. Configurez scanRoots dans les réglages.",
+  "repos.noMatch": "Aucun dépôt ne correspond à ce filtre.",
+  "repos.cleanBadge": "Propre",
+  "repos.conflictBadge": "Conflit",
+
+  "worktrees.empty": "Aucun worktree Git détecté dans les dépôts scannés.",
+  "worktrees.main": "principal",
+  "worktrees.linked": "worktree",
+
+  "activity.empty": "Aucun commit local récent trouvé.",
+
+  "toast.copied": "Copié : %1",
+  "toast.opened": "Ouvert : %1",
+
+  "error.requestFailed": "Échec ou délai dépassé lors du scan Git",
+  "error.noTerminal": "Aucun lanceur de terminal (xdg-terminal-exec) trouvé"
+}

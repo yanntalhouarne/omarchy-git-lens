@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.yanntalhouarne.git-lens",
+  "name": "GitLens",
+  "version": "1.0.0",
+  "author": "Yann Talhouarne",
+  "license": "MIT",
+  "description": "Local multi-repository Git & worktree cockpit for Omarchy: dirty/unpushed radar, active worktrees, cross-repo commit feed, and 1-click terminal or Lazygit launch",
+  "homepage": "https://github.com/yanntalhouarne/omarchy-git-lens",
+  "repository": "https://github.com/yanntalhouarne/omarchy-git-lens",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "GitLens",
+    "description": "Monitor dirty files, ahead/behind commits, git worktrees, and recent commits across all local repositories in your workspace with 1-click terminal, Lazygit, and remote repo links",
+    "category": "Development",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  },
+  "settings": {
+    "defaults": {
+      "barDisplay": "icon",
+      "scanRoots": "~/Work,~/Projects,~/Code,~/dev",
+      "maxDepth": 2,
+      "refreshIntervalSec": 30,
+      "openTool": "auto"
+    },
+    "schema": [
+      {
+        "key": "barDisplay",
+        "type": "enum",
+        "label": "Bar indicator style",
+        "description": "Choose between a compact icon-only indicator or a detailed pill showing dirty/unpushed repo counts.",
+        "defaultValue": "icon",
+        "options": [
+          { "value": "icon", "label": "Compact icon only (accent when repos have changes)" },
+          { "value": "pill", "label": "Detailed pill (show dirty/ahead count)" }
+        ]
+      },
+      {
+        "key": "scanRoots",
+        "type": "string",
+        "label": "Workspace directories to scan",
+        "description": "Comma-separated folders under your home directory scanned for Git repositories.",
+        "defaultValue": "~/Work,~/Projects,~/Code,~/dev"
+      },
+      {
+        "key": "maxDepth",
+        "type": "integer",
+        "label": "Maximum folder scan depth",
+        "description": "How many directory levels deep to search under each workspace folder (1 to 4).",
+        "defaultValue": 2,
+        "min": 1,
+        "max": 4
+      },
+      {
+        "key": "refreshIntervalSec",
+        "type": "integer",
+        "label": "Background poll interval (seconds)",
+        "description": "How often GitLens refreshes repository status using read-only --no-optional-locks queries.",
+        "defaultValue": 30,
+        "min": 10,
+        "max": 180
+      },
+      {
+        "key": "openTool",
+        "type": "enum",
+        "label": "Repo launch action",
+        "description": "What clicking Open launches for a repository or worktree.",
+        "defaultValue": "auto",
+        "options": [
+          { "value": "auto", "label": "Lazygit in terminal (if installed, else shell)" },
+          { "value": "terminal", "label": "Terminal shell in repository folder" },
+          { "value": "lazygit", "label": "Lazygit TUI in terminal" }
+        ]
+      }
+    ]
+  }
+}

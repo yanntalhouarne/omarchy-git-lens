@@ -1,0 +1,49 @@
+{
+  "plugin.name": "GitLens",
+  "tab.repos": "Repos",
+  "tab.worktrees": "Worktrees",
+  "tab.activity": "Commits",
+
+  "header.clean": "All clean · %1 repos",
+  "header.active": "%1 dirty · %2 unpushed · %3 repos",
+
+  "tooltip.clean": "All %1 local repositories are clean",
+  "tooltip.dirty": "%1 dirty · %2 unpushed across %3 repos",
+  "tooltip.empty": "No Git repositories found in scan roots",
+  "tooltip.hint": "Left-click: repos · Right-click: commits · Middle-click: refresh",
+
+  "bar.dirty": "%1 dirty",
+  "bar.ahead": "↑%1",
+  "bar.clean": "Clean",
+
+  "action.refresh": "Refresh now (R)",
+  "action.open": "Term",
+  "action.lazygit": "Lazygit",
+  "action.web": "Web",
+  "action.copyBranch": "Copy",
+  "action.barIcon": "Icon",
+  "action.barPill": "Pill",
+
+  "filter.placeholder": "Filter repos by name, branch, or commit…",
+  "filter.all": "All",
+  "filter.dirty": "Dirty",
+  "filter.ahead": "Unpushed",
+  "filter.clean": "Clean",
+
+  "repos.empty": "No local Git repositories found. Configure scanRoots in bar settings (default: ~/Work, ~/Projects).",
+  "repos.noMatch": "No repositories match your current filter.",
+  "repos.cleanBadge": "Clean",
+  "repos.conflictBadge": "Conflict",
+
+  "worktrees.empty": "No Git worktrees detected across scanned repositories.",
+  "worktrees.main": "main",
+  "worktrees.linked": "worktree",
+
+  "activity.empty": "No recent local commits found across scanned repositories.",
+
+  "toast.copied": "Copied %1",
+  "toast.opened": "Opened %1",
+
+  "error.requestFailed": "Git workspace scan failed or timed out",
+  "error.noTerminal": "No terminal launcher (xdg-terminal-exec) found"
+}
