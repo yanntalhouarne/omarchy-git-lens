@@ -16,6 +16,7 @@ import os
 import re
 import selectors
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -51,14 +52,38 @@ def clean_text(raw: Any, max_len: int = 120) -> str:
 
 
 def _terminate_and_reap(proc: subprocess.Popen[bytes]) -> None:
-    try:
-        proc.kill()
-    except OSError:
-        pass
+    pgid = proc.pid
+    if pgid and pgid > 0:
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        except OSError:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+    else:
+        try:
+            proc.kill()
+        except OSError:
+            pass
     try:
         proc.wait(timeout=2.0)
     except (subprocess.TimeoutExpired, OSError):
         pass
+    if pgid and pgid > 0:
+        reap_deadline = time.monotonic() + 1.0
+        while time.monotonic() < reap_deadline:
+            try:
+                os.killpg(pgid, 0)
+            except (ProcessLookupError, OSError):
+                break
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except OSError:
+                break
+            time.sleep(0.025)
 
 
 def _run_bounded(
@@ -69,7 +94,13 @@ def _run_bounded(
     env: dict[str, str] | None = None,
 ) -> tuple[int, str, str]:
     try:
-        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        proc = subprocess.Popen(
+            argv,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
+            start_new_session=True,
+        )
     except OSError as exc:
         return 127, "", clean_text(str(exc), 120)
 
@@ -144,8 +175,7 @@ def _run_bounded(
                 fh.close()
             except OSError:
                 pass
-        if proc.poll() is None:
-            _terminate_and_reap(proc)
+        _terminate_and_reap(proc)
 
 
 def parse_remote_web_url(raw: str) -> str:
@@ -647,19 +677,38 @@ def cmd_fetch(
 
     env = dict(os.environ)
     env["GIT_TERMINAL_PROMPT"] = "0"
-    rc, _, err = _run_bounded(
-        [
-            git_bin, "-C", real,
-            "-c", "core.fsmonitor=false",
-            "-c", "core.hooksPath=/dev/null",
-            "-c", "protocol.ext.allow=never",
-            "fetch", "--prune", "--no-tags",
-        ],
-        timeout=8.0,
-        max_bytes=65536,
-        max_err_bytes=16384,
-        env=env,
-    )
+
+    def _on_sigterm(_signum: int, _frame: Any) -> None:
+        raise SystemExit(143)
+
+    prev_term = None
+    installed_term = False
+    try:
+        prev_term = signal.signal(signal.SIGTERM, _on_sigterm)
+        installed_term = True
+    except (ValueError, OSError):
+        pass
+    try:
+        rc, _, err = _run_bounded(
+            [
+                git_bin, "-C", real,
+                "-c", "core.fsmonitor=false",
+                "-c", "core.hooksPath=/dev/null",
+                "-c", "protocol.ext.allow=never",
+                "-c", "fetch.recurseSubmodules=no",
+                "fetch", "--prune", "--no-tags", "--no-recurse-submodules",
+            ],
+            timeout=8.0,
+            max_bytes=65536,
+            max_err_bytes=16384,
+            env=env,
+        )
+    finally:
+        if installed_term:
+            try:
+                signal.signal(signal.SIGTERM, prev_term)
+            except (ValueError, OSError):
+                pass
     if rc != 0:
         return {"ok": False, "error": clean_text(err or "git fetch failed.", 140)}
     return {"ok": True, "fetchedRepo": clean_text(os.path.basename(real) or real, 44)}

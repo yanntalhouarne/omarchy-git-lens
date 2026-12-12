@@ -88,6 +88,22 @@ class GitHelperTests(unittest.TestCase):
         self.assertEqual(rc2, 124)
         self.assertIn("timed out", err2.lower())
 
+        # Timeout MUST kill the full process group including spawned descendants!
+        with tempfile.TemporaryDirectory() as td:
+            pid_file = os.path.join(td, "child.pid")
+            parent_code = (
+                "import pathlib, subprocess, sys, time; "
+                f"c = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+                f"pathlib.Path({pid_file!r}).write_text(str(c.pid)); "
+                "time.sleep(30)"
+            )
+            rc3, _, err3 = gh._run_bounded([sys.executable, "-c", parent_code], timeout=0.45)
+            self.assertEqual(rc3, 124)
+            self.assertIn("timed out", err3.lower())
+            child_pid = int(Path(pid_file).read_text(encoding="utf-8").strip())
+            with self.assertRaises(ProcessLookupError):
+                os.kill(child_pid, 0)
+
     def test_discover_home_confined_symlink_safe_and_live_snapshot(self):
         with tempfile.TemporaryDirectory() as fake_home:
             work = os.path.join(fake_home, "Work")

@@ -148,10 +148,11 @@ BarWidget {
       _showToast(strings.t("toast.fetched").arg(label || p), false)
       return
     }
-    if (fetchProc.running) return
+    if (fetchProc.running || root.fetchingRepoPath !== "") return
     fetchingRepoPath = p
     lastError = ""
     fetchProc.buf = ""
+    fetchProc.timedOut = false
     fetchProc.repoLabel = label || p
     fetchProc.command = ["python3", "-B", helperPath, "fetch", "--repo", p]
     fetchProc.running = true
@@ -194,8 +195,12 @@ BarWidget {
   Component.onDestruction: {
     snapshotWatchdog.stop()
     fetchWatchdog.stop()
+    fetchKillTimer.stop()
     if (snapshotProc.running) snapshotProc.running = false
-    if (fetchProc.running) fetchProc.running = false
+    if (fetchProc.running) {
+      fetchProc.signal(15)
+      fetchProc.running = false
+    }
     if (wlCopyProc.running) {
       wlCopyProc.payload = ""
       wlCopyProc.stdinEnabled = false
@@ -261,13 +266,23 @@ BarWidget {
 
   Timer {
     id: fetchWatchdog
-    interval: 12000
+    interval: 14000
     onTriggered: {
       if (fetchProc.running) {
+        fetchProc.timedOut = true
+        fetchProc.signal(15)
+        fetchKillTimer.restart()
+      }
+    }
+  }
+
+  Timer {
+    id: fetchKillTimer
+    interval: 2500
+    onTriggered: {
+      if (fetchProc.running) {
+        fetchProc.signal(9)
         fetchProc.running = false
-        fetchProc.buf = ""
-        root.fetchingRepoPath = ""
-        root.lastError = strings.t("error.requestFailed")
       }
     }
   }
@@ -276,12 +291,29 @@ BarWidget {
     id: fetchProc
     property string buf: ""
     property string repoLabel: ""
+    property bool timedOut: false
     stdout: SplitParser { onRead: function(line) { fetchProc.buf += line } }
+    onRunningChanged: {
+      if (!running) {
+        fetchWatchdog.stop()
+        fetchKillTimer.stop()
+        root.fetchingRepoPath = ""
+      }
+    }
     onExited: function(code) {
       fetchWatchdog.stop()
+      fetchKillTimer.stop()
+      var wasTimedOut = fetchProc.timedOut
+      var raw = fetchProc.buf
+      fetchProc.buf = ""
+      fetchProc.timedOut = false
       root.fetchingRepoPath = ""
+      if (wasTimedOut) {
+        root.lastError = strings.t("error.requestFailed")
+        return
+      }
       var d = null
-      try { d = JSON.parse(fetchProc.buf || "{}") } catch (e) {}
+      try { d = JSON.parse(raw || "{}") } catch (e) {}
       if (code === 0 && d && d.ok) {
         root._showToast(strings.t("toast.fetched").arg(d.fetchedRepo || fetchProc.repoLabel), false)
         root.refreshSnapshot(true)
